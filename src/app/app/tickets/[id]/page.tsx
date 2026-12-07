@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, Check, Copy, Loader2, Lock, Send, ShieldAlert, Smartphone, Sparkles, Star, X } from "lucide-react";
+import { ArrowLeft, BookPlus, Check, Copy, Loader2, Lock, Send, ShieldAlert, Smartphone, Sparkles, Star, X } from "lucide-react";
 import { api, fmtDate, timeAgo, useApi, useNow, useUser, type SessionUser } from "@/lib/client";
 import type { TicketRow } from "@/lib/queries";
 import type { Assist } from "@/app/api/tickets/[id]/assist/route";
@@ -132,6 +132,8 @@ export default function TicketPage() {
             </div>
             <Composer ticketId={t.id} staff={staff} onSent={reload} body={draft} setBody={setDraft} />
           </Card>
+
+          {staff && ["resolved", "closed"].includes(t.status) && isService && <KbFromTicket ticketId={t.id} />}
 
           {/* Employee: rate & close */}
           {!staff && t.status === "resolved" && (
@@ -346,5 +348,40 @@ function ProblemPanel({ t, linked, staff, onSave }: { t: TicketRow; linked: Tick
         <TicketList tickets={linked} emptyText="No incidents linked yet" />
       </div>
     </>
+  );
+}
+
+// Close the learning loop: Nzeru writes a help article from this fix.
+function KbFromTicket({ ticketId }: { ticketId: number }) {
+  const [busy, setBusy] = useState(false);
+  const [article, setArticle] = useState<{ title: string; body: string; source: string } | null>(null);
+  return (
+    <Card className="border-violet-brand/25">
+      <div className="flex flex-wrap items-center gap-3">
+        <BookPlus size={18} className="text-violet-soft" />
+        <div className="flex-1 text-sm">
+          <div className="font-medium text-white">Turn this fix into a help article</div>
+          <div className="text-xs text-white/45">Nzeru writes a self-help guide so the next person can fix it themselves.</div>
+        </div>
+        {!article && (
+          <Button variant="ghost" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { setArticle(await api(`/api/tickets/${ticketId}/kb`, { method: "POST" })); } finally { setBusy(false); }
+          }}>
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Write article
+          </Button>
+        )}
+      </div>
+      {article && (
+        <div className="mt-4 rounded-xl bg-white/[0.04] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-sm font-medium text-white">{article.title}</div>
+            <AiTag source={article.source} />
+          </div>
+          <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/65">{article.body}</p>
+          <div className="mt-3 text-xs text-mint">✓ Published to the Help centre</div>
+        </div>
+      )}
+    </Card>
   );
 }

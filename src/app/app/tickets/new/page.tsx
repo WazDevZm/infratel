@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { BookOpen, CheckCircle2, Loader2, Send, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle2, Copy, Loader2, Send, Sparkles, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import { CATEGORIES, PRIORITY_META, type Priority } from "@/lib/constants";
 import { AiTag, Button, Card } from "@/components/ui";
@@ -13,6 +13,7 @@ import { VoiceButton } from "@/components/VoiceButton";
 
 type Triage = { type: "incident" | "request"; category: string; priority: Priority; summary: string; reasoning: string; steps: string[]; confidence: number; source: string };
 type Article = { id: number; title: string; body: string; category: string };
+type Similar = { id: number; ref: string; title: string; status: string; category: string };
 
 export default function NewTicket() {
   const router = useRouter();
@@ -20,6 +21,8 @@ export default function NewTicket() {
   const [description, setDescription] = useState("");
   const [triage, setTriage] = useState<Triage | null>(null);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [similar, setSimilar] = useState<Similar[]>([]);
+  const [joined, setJoined] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [type, setType] = useState<"incident" | "request">("incident");
   const [category, setCategory] = useState("");
@@ -47,10 +50,11 @@ export default function NewTicket() {
     lastAsked.current = key;
     setThinking(true);
     try {
-      const r = await api<{ triage: Triage; articles: Article[] }>("/api/triage", { json: { title, description } });
+      const r = await api<{ triage: Triage; articles: Article[]; similar: Similar[] }>("/api/triage", { json: { title, description } });
       if (lastAsked.current !== key) return; // user kept typing — ignore old answer
       setTriage(r.triage);
       setArticles(r.articles);
+      setSimilar(r.similar ?? []);
       if (!touched.current.type) setType(r.triage.type);
       if (!touched.current.category) setCategory(r.triage.category);
       if (!touched.current.priority) setPriority(r.triage.priority);
@@ -93,6 +97,22 @@ export default function NewTicket() {
   async function solvedBy(a: Article) {
     await api("/api/triage", { method: "PUT", json: { articleId: a.id } }).catch(() => {});
     setDeflected(a.title);
+  }
+
+  async function meToo(t: Similar) {
+    await api(`/api/tickets/${t.id}/affected`, { method: "POST" }).catch(() => {});
+    setJoined(`${t.ref} · ${t.title}`);
+  }
+
+  if (joined) {
+    return (
+      <div className="mx-auto mt-16 max-w-md text-center">
+        <Users size={48} className="mx-auto text-violet-soft" />
+        <h1 className="mt-4 text-2xl font-semibold text-white">You&apos;re on the list</h1>
+        <p className="mt-2 text-sm text-white/55">The team is already working on <b className="text-white/80">{joined}</b>. We&apos;ve recorded that it affects you too, so there&apos;s no need for a duplicate ticket.</p>
+        <Button className="mt-6" onClick={() => router.push("/app")}>Back to dashboard</Button>
+      </div>
+    );
   }
 
   if (deflected) {
@@ -197,6 +217,24 @@ export default function NewTicket() {
               )}
             </div>
           </Card>
+
+          {similar.length > 0 && (
+            <Card className="border-copper/30">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white"><Copy size={16} className="text-copper" /> Already reported?</div>
+              <p className="mt-1 text-xs text-white/45">Nzeru found open incidents that look the same. Join one instead of filing a duplicate.</p>
+              <div className="mt-3 space-y-2">
+                {similar.map((t) => (
+                  <div key={t.id} className="rounded-xl bg-white/[0.03] p-3">
+                    <div className="text-[11px] text-white/40"><span className="font-mono">{t.ref}</span> · {t.category}</div>
+                    <div className="mt-0.5 text-sm text-white/85">{t.title}</div>
+                    <Button type="button" variant="ghost" className="mt-2 w-full text-xs" onClick={() => meToo(t)}>
+                      <Users size={13} /> This affects me too
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
           {articles.length > 0 && (
             <Card>

@@ -2,6 +2,7 @@
 // Dashboard. Employees see "my tickets"; agents and managers see the
 // operational picture (SLA, trends, workload) plus Nzeru's AI briefing.
 import Link from "next/link";
+import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, Clock, Gauge, Inbox, LifeBuoy, PlusCircle, Radar, RefreshCw, Smile, Timer, Zap } from "lucide-react";
 import { api, useApi, useUser, type SessionUser } from "@/lib/client";
@@ -70,6 +71,7 @@ function OpsDashboard({ user }: { user: SessionUser }) {
   const insights = useApi<Insights>("/api/insights");
   const { data: mine } = useApi<TicketRow[]>(user.role === "agent" ? "/api/tickets?status=open&mine=assigned" : "/api/tickets?type=change&status=in_review");
   const [resetting, setResetting] = useState(false);
+  const [tab, setTab] = useState<"overview" | "performance" | "queue">("overview");
   // Live dashboard: refresh the numbers every 60 seconds.
   useEffect(() => {
     const id = setInterval(() => { reload(); insights.reload(); }, 60_000);
@@ -112,122 +114,141 @@ function OpsDashboard({ user }: { user: SessionUser }) {
         </div>
       </div>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {loading && !k ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[104px]" />) : k && (
-          <>
-            <Stat label="SLA compliance" value={`${k.slaCompliance}%`} hint="Last 30 days · target 90%" tone={k.slaCompliance >= 90 ? "good" : "warn"} icon={<Gauge size={15} />} />
-            <Stat label="Open tickets" value={k.open} hint={`${k.p1Open} critical (P1)`} icon={<Inbox size={15} />} />
-            <Stat label="SLA breached" value={k.breached} hint={`${k.atRisk} at risk in < 2h`} tone={k.breached ? "bad" : "good"} icon={<AlertTriangle size={15} />} />
-            <Stat label="Avg. resolution" value={`${k.mttrHours}h`} hint="Mean time to resolve" icon={<Timer size={15} />} />
-            <Stat label="CSAT" value={k.csat ? `${k.csat}/5` : "—"} hint="Requester satisfaction" tone="good" icon={<Smile size={15} />} />
-            <Stat label="Self-help fixes" value={k.deflections} hint="Tickets avoided via KB" tone="good" icon={<Zap size={15} />} />
-          </>
-        )}
+      {/* Tabs keep the dashboard calm: one story per view. */}
+      <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 sm:w-fit">
+        {([
+          ["overview", "Overview"],
+          ["performance", "Performance"],
+          ["queue", user.role === "agent" ? `My queue${mine ? ` (${mine.length})` : ""}` : `Approvals${mine ? ` (${mine.length})` : ""}`],
+        ] as const).map(([key, label]) => (
+          <button key={key} onClick={() => setTab(key)} className={clsx("whitespace-nowrap rounded-lg px-4 py-1.5 text-sm transition", tab === key ? "bg-ink-700 text-white" : "text-white/50 hover:text-white")}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        {/* Nzeru briefing */}
-        <Card className="relative overflow-hidden lg:col-span-1">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-brand/25 blur-3xl" />
-          <div className="relative">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white"><NzeruMark size={22} /> Nzeru briefing</div>
-              {refreshing ? <span className="flex items-center gap-1.5 text-[10px] text-violet-soft"><RefreshCw size={11} className="animate-spin" /> Nzeru is writing…</span> : <AiTag source={insights.data?.source} />}
-            </div>
-            {insights.loading && !insights.data ? (
-              <div className="mt-4 space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
-            ) : insights.data && (
+      {tab === "overview" && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {loading && !k ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[104px]" />) : k && (
               <>
-                <p className="mt-3 text-sm leading-relaxed text-white/85">{insights.data.headline}</p>
-                <div className="mt-4 space-y-2">
-                  {insights.data.insights.map((i, n) => (
-                    <div key={n} className="rounded-xl bg-white/[0.03] p-3">
-                      <div className="flex items-center gap-2 text-xs font-medium text-white">
-                        <span className={`h-1.5 w-1.5 rounded-full ${i.tone === "good" ? "bg-mint" : i.tone === "bad" ? "bg-rose-brand" : "bg-copper"}`} />
-                        {i.title}
-                      </div>
-                      <div className="mt-1 text-xs leading-relaxed text-white/50">{i.detail}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 rounded-xl border border-violet-brand/25 bg-violet-brand/10 p-3 text-xs leading-relaxed text-violet-soft">
-                  <span className="font-medium">Prediction · </span>{insights.data.prediction}
-                </div>
+                <Stat label="SLA compliance" value={`${k.slaCompliance}%`} hint="Last 30 days · target 90%" tone={k.slaCompliance >= 90 ? "good" : "warn"} icon={<Gauge size={15} />} />
+                <Stat label="Open tickets" value={k.open} hint={`${k.p1Open} critical (P1)`} icon={<Inbox size={15} />} />
+                <Stat label="SLA breached" value={k.breached} hint={`${k.atRisk} at risk in < 2h`} tone={k.breached ? "bad" : "good"} icon={<AlertTriangle size={15} />} />
+                <Stat label="Avg. resolution" value={`${k.mttrHours}h`} hint="Mean time to resolve" icon={<Timer size={15} />} />
               </>
             )}
           </div>
-        </Card>
 
-        <Card className="lg:col-span-2">
-          <SectionTitle
-            title="Ticket volume · last 14 days"
-            sub={k ? `${k.createdThisWeek} this week · ${growth >= 0 ? "+" : ""}${growth}% vs last week · ${k.mobileShare}% from mobile` : undefined}
-            action={<div className="flex gap-3 text-[11px] text-white/50"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-violet-soft" />Created</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-mint" />Resolved</span></div>}
-          />
-          {s ? <TrendChart data={s.trend} /> : <Skeleton className="h-[220px]" />}
-        </Card>
-      </div>
+          {s?.patterns.length ? (
+            <Link href="/app/problems" className="mt-4 flex items-center gap-3 rounded-2xl border border-copper/30 bg-copper/10 px-4 py-3 text-sm text-white/85 transition hover:bg-copper/15">
+              <Radar className="shrink-0 text-copper" size={17} />
+              <span className="flex-1"><b className="text-white">Pattern spotted:</b> {s.patterns.map((p) => `${p.count} ${p.category}`).join(", ")} incidents this week</span>
+              <ArrowRight size={15} className="text-white/40" />
+            </Link>
+          ) : null}
 
-      {/* Pattern alerts */}
-      {s?.patterns.length ? (
-        <div className="mt-4 rounded-2xl border border-copper/30 bg-copper/10 p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Radar className="text-copper" size={18} />
-            <div className="flex-1 text-sm text-white/85">
-              <b className="text-white">Nzeru spotted a pattern:</b>{" "}
-              {s.patterns.map((p) => `${p.count} ${p.category} incidents`).join(", ")} this week, not yet linked to a problem.
-            </div>
-            <Link href="/app/problems"><Button variant="ghost">Investigate <ArrowRight size={14} /></Button></Link>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card>
-          <SectionTitle title="Top categories" sub="Last 30 days" />
-          {s ? <HBars data={s.byCategory.slice(0, 7)} /> : <Skeleton className="h-60" />}
-        </Card>
-        <Card>
-          <SectionTitle title="SLA by department" sub="Each business unit's performance" />
-          <div className="space-y-3">
-            {s?.departments.map((d) => (
-              <div key={d.name}>
-                <div className="flex justify-between text-xs"><span className="text-white/70">{d.name}</span><span className={d.sla >= 90 ? "text-mint" : "text-copper"}>{d.sla}% · {d.tickets} tickets</span></div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/5">
-                  <div className="h-full rounded-full" style={{ width: `${d.sla}%`, background: d.sla >= 90 ? "#34d399" : "#ff8a3d" }} />
+          <div className="mt-4 grid gap-4 lg:grid-cols-5">
+            <Card className="relative overflow-hidden lg:col-span-2">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-brand/25 blur-3xl" />
+              <div className="relative">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white"><NzeruMark size={22} /> Nzeru briefing</div>
+                  {refreshing ? <span className="flex items-center gap-1.5 text-[10px] text-violet-soft"><RefreshCw size={11} className="animate-spin" /> Nzeru is writing…</span> : <AiTag source={insights.data?.source} />}
                 </div>
+                {insights.loading && !insights.data ? (
+                  <div className="mt-4 space-y-2">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-10" />)}</div>
+                ) : insights.data && (
+                  <>
+                    <p className="mt-3 text-sm leading-relaxed text-white/85">{insights.data.headline}</p>
+                    <ul className="mt-4 space-y-2.5">
+                      {insights.data.insights.slice(0, 3).map((i, n) => (
+                        <li key={n} className="flex gap-2.5 text-xs leading-relaxed">
+                          <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${i.tone === "good" ? "bg-mint" : i.tone === "bad" ? "bg-rose-brand" : "bg-copper"}`} />
+                          <span><b className="font-medium text-white">{i.title}.</b> <span className="text-white/50">{i.detail}</span></span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 rounded-xl border border-violet-brand/25 bg-violet-brand/10 p-3 text-xs leading-relaxed text-violet-soft">
+                      <span className="font-medium">Next week · </span>{insights.data.prediction}
+                    </div>
+                  </>
+                )}
               </div>
-            ))}
+            </Card>
+
+            <Card className="lg:col-span-3">
+              <SectionTitle
+                title="Ticket volume"
+                sub={k ? `Last 14 days · ${k.createdThisWeek} this week (${growth >= 0 ? "+" : ""}${growth}%)` : undefined}
+                action={<div className="flex gap-3 text-[11px] text-white/50"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-violet-soft" />Created</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-mint" />Resolved</span></div>}
+              />
+              {s ? <TrendChart data={s.trend} /> : <Skeleton className="h-[220px]" />}
+            </Card>
           </div>
-        </Card>
-        <Card>
-          <SectionTitle title="Agent workload" sub="Open tickets per person" />
-          <div className="space-y-2">
-            {s?.workload.map((w) => (
-              <div key={w.name} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
-                <span className="text-white/80">{w.name}</span>
-                <span className="font-mono text-white">{w.value}</span>
-              </div>
-            ))}
-          </div>
-          {s && s.breachedList.length > 0 && (
-            <div className="mt-4">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-rose-brand"><Clock size={13} /> Breached right now</div>
-              {s.breachedList.map((b) => (
-                <Link key={b.id} href={`/app/tickets/${b.id}`} className="block truncate rounded-lg px-2 py-1.5 text-xs text-white/70 hover:bg-white/5">
-                  <span className="font-mono text-white/45">{b.ref}</span> {b.title}
-                </Link>
-              ))}
+        </>
+      )}
+
+      {tab === "performance" && (
+        <>
+          {k && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Stat label="CSAT" value={k.csat ? `${k.csat}/5` : "—"} hint="Requester satisfaction" tone="good" icon={<Smile size={15} />} />
+              <Stat label="Self-help fixes" value={k.deflections} hint="Tickets avoided" tone="good" icon={<Zap size={15} />} />
+              <Stat label="From mobile" value={`${k.mobileShare}%`} hint="Of tickets, last 30 days" icon={<Inbox size={15} />} />
+              <Stat label="Changes pending" value={k.changesPending} hint={`${k.problemsOpen} problems open`} icon={<Clock size={15} />} />
             </div>
           )}
-        </Card>
-      </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <Card>
+              <SectionTitle title="Top categories" sub="Last 30 days" />
+              {s ? <HBars data={s.byCategory.slice(0, 6)} /> : <Skeleton className="h-60" />}
+            </Card>
+            <Card>
+              <SectionTitle title="SLA by department" sub="Each business unit" />
+              <div className="space-y-3.5">
+                {s?.departments.map((d) => (
+                  <div key={d.name}>
+                    <div className="flex justify-between text-xs"><span className="text-white/70">{d.name}</span><span className={d.sla >= 90 ? "text-mint" : "text-copper"}>{d.sla}%</span></div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/5">
+                      <div className="h-full rounded-full" style={{ width: `${d.sla}%`, background: d.sla >= 90 ? "#34d399" : "#ff8a3d" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <Card>
+              <SectionTitle title="Agent workload" sub="Open tickets per person" />
+              <div className="space-y-2">
+                {s?.workload.map((w) => (
+                  <div key={w.name} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
+                    <span className="text-white/80">{w.name}</span>
+                    <span className="font-mono text-white">{w.value}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        </>
+      )}
 
-      <div className="mt-8">
-        <SectionTitle title={user.role === "agent" ? "Assigned to me" : "Changes awaiting your approval"} />
-        <TicketList tickets={mine} emptyText={user.role === "agent" ? "Your queue is clear" : "No changes waiting"} />
-      </div>
+      {tab === "queue" && (
+        <>
+          {s && s.breachedList.length > 0 && (
+            <div className="mb-4 rounded-2xl border border-rose-brand/25 bg-rose-brand/5 p-4">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-rose-brand"><Clock size={13} /> Breached right now</div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                {s.breachedList.map((b) => (
+                  <Link key={b.id} href={`/app/tickets/${b.id}`} className="truncate rounded-lg px-2 py-1.5 text-xs text-white/75 hover:bg-white/5">
+                    <span className="font-mono text-white/45">{b.ref}</span> {b.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          <TicketList tickets={mine} emptyText={user.role === "agent" ? "Your queue is clear" : "No changes waiting for approval"} />
+        </>
+      )}
     </>
   );
 }

@@ -1,29 +1,56 @@
 // Nzeru — Thandiza's AI agent ("nzeru" means wisdom/intelligence in Nyanja).
 //
-// All AI calls go through OpenRouter (https://openrouter.ai), using its FREE
-// models. If no key is set, or every free model is busy, Nzeru falls back to
-// a simple keyword-based brain so the app never breaks during a demo.
+// Nzeru asks AI providers in this order and uses the first good answer:
+//   1. Google Gemini (GEMINI_API_KEY) — fast, ~1–3 s
+//   2. OpenRouter free models (OPENROUTER_API_KEY) — backup
+//   3. A simple keyword-based "offline brain" — so the app never breaks
+// Both providers speak the same OpenAI-style "chat completions" format.
 
 import { CATEGORIES, PRIORITY_META, type Priority } from "./constants";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+type Msg = { role: "system" | "user" | "assistant"; content: string };
+export type AiResult = { text: string; model: string };
 
-// Tried two at a time, in order. "openrouter/free" lets OpenRouter pick any free model that is up.
-const FREE_MODELS = [
+type Provider = {
+  name: string;
+  url: string;
+  key: () => string | undefined;
+  models: () => Promise<string[]>;
+  extraBody: (maxTokens: number) => Record<string, unknown>;
+  headers?: Record<string, string>;
+};
+
+const OPENROUTER_FREE_MODELS = [
   process.env.OPENROUTER_MODEL,
   "nvidia/nemotron-3.5-lightning:free",
   "openrouter/free",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
   "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "nvidia/nemotron-3.5-super-vl:free",
 ].filter(Boolean) as string[];
 
-type Msg = { role: "system" | "user" | "assistant"; content: string };
-export type AiResult = { text: string; model: string };
+const PROVIDERS: Provider[] = [
+  {
+    name: "gemini",
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    key: () => process.env.GEMINI_API_KEY,
+    models: async () => [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(Boolean) as string[],
+    // Keep Gemini's "thinking" short so answers come back fast.
+    extraBody: (maxTokens) => ({ max_tokens: maxTokens + 1500, reasoning_effort: "low" }),
+  },
+  {
+    name: "openrouter",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    key: () => process.env.OPENROUTER_API_KEY,
+    models: async () => [...OPENROUTER_FREE_MODELS, ...(await discoverFreeModels())],
+    // Many free models "think" before answering. Keep thinking short and
+    // hidden, and leave room in the token budget for the real answer.
+    extraBody: (maxTokens) => ({ max_tokens: maxTokens + 3000, reasoning: { effort: "low", exclude: true } }),
+    headers: { "HTTP-Referer": "https://thandiza.vercel.app", "X-Title": "Thandiza Service Desk" },
+  },
+];
 
 export function hasAiKey() {
-  return Boolean(process.env.OPENROUTER_API_KEY);
+  return PROVIDERS.some((p) => p.key());
 }
 
 // Ask OpenRouter for the current list of free models (used if our list fails).
@@ -31,79 +58,65 @@ async function discoverFreeModels(): Promise<string[]> {
   try {
     const res = await fetch("https://openrouter.ai/api/v1/models", { signal: AbortSignal.timeout(8000) });
     const json = (await res.json()) as { data: { id: string }[] };
-    return json.data.map((m) => m.id).filter((id) => id.endsWith(":free") && !id.includes("toolcall")).slice(0, 4);
+    return json.data.map((m) => m.id).filter((id) => id.endsWith(":free") && !id.includes("toolcall")).slice(0, 3);
   } catch {
     return [];
   }
 }
 
-async function callModel(model: string, messages: Msg[], maxTokens: number, timeoutMs: number): Promise<AiResult> {
-  const res = await fetch(OPENROUTER_URL, {
+async function callModel(p: Provider, model: string, messages: Msg[], maxTokens: number, timeoutMs: number): Promise<AiResult> {
+  const res = await fetch(p.url, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "http://localhost:3000",
-      "X-Title": "Thandiza Service Desk",
-    },
-    // Many free models "think" before answering. Keep thinking short and
-    // hidden, and leave room in the token budget for the real answer.
-    body: JSON.stringify({
-      model, messages, temperature: 0.2,
-      max_tokens: maxTokens + 3000,
-      reasoning: { effort: "low", exclude: true },
-    }),
+    headers: { Authorization: `Bearer ${p.key()}`, "Content-Type": "application/json", ...p.headers },
+    body: JSON.stringify({ model, messages, temperature: 0.2, ...p.extraBody(maxTokens) }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`${model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`${p.name}/${model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
   const json = await res.json();
   const text: string | undefined = json.choices?.[0]?.message?.content;
-  if (!text?.trim()) throw new Error(`${model}: empty response`);
+  if (!text?.trim()) throw new Error(`${p.name}/${model}: empty response`);
   return { text: text.trim(), model: json.model ?? model };
 }
 
-// When OpenRouter says the account's daily free quota is used up, every
-// model will refuse — so stop calling for a while and use offline mode.
-let quotaBlockedUntil = 0;
-export const aiQuotaBlocked = () => Date.now() < quotaBlockedUntil;
+// When a provider says we're out of quota (HTTP 429) or the key is wrong
+// (401/403), skip it for a while instead of wasting time on every request.
+const blockedUntil: Record<string, number> = {};
+const isBlocked = (p: Provider) => Date.now() < (blockedUntil[p.name] ?? 0);
+export const aiQuotaBlocked = () => PROVIDERS.every((p) => !p.key() || isBlocked(p));
 
-// Send a conversation to free models, one at a time, and return the first
-// usable answer (`accept`). Each request counts against the daily free
-// quota, so we never fire several in parallel.
+// Send a conversation to the providers in order, one model at a time, and
+// return the first usable answer (`accept`).
 export async function chat(
   messages: Msg[],
   maxTokens = 700,
   budgetMs = 30_000,
   accept: (text: string) => boolean = () => true,
 ): Promise<AiResult> {
-  if (!hasAiKey()) throw new Error("OPENROUTER_API_KEY is not set");
-  if (aiQuotaBlocked()) throw new Error("OpenRouter daily free quota used up — offline mode");
+  if (!hasAiKey()) throw new Error("No AI key set (GEMINI_API_KEY or OPENROUTER_API_KEY)");
   const deadline = Date.now() + budgetMs;
   const errors: string[] = [];
-  const tried = new Set<string>();
-  for (const list of [FREE_MODELS, null]) {
-    const models = (list ?? (await discoverFreeModels())).filter((m) => !tried.has(m));
-    for (const model of models) {
+  for (const p of PROVIDERS) {
+    if (!p.key() || isBlocked(p)) continue;
+    const tried = new Set<string>();
+    for (const model of await p.models()) {
+      if (tried.has(model)) continue;
+      tried.add(model);
       const left = deadline - Date.now();
       if (left < 3000) throw new Error(`Out of time. ${errors.join(" | ")}`);
-      tried.add(model);
       try {
-        const r = await callModel(model, messages, maxTokens, Math.min(left, Math.max(15_000, budgetMs / 2)));
-        if (!accept(r.text)) throw new Error(`${model}: unusable answer`);
+        const r = await callModel(p, model, messages, maxTokens, Math.min(left, Math.max(15_000, budgetMs / 2)));
+        if (!accept(r.text)) throw new Error(`${p.name}/${model}: unusable answer`);
         return r;
       } catch (e) {
         const msg = String((e as Error).message);
         errors.push(msg);
-        // 401 = bad key: no point trying other models.
-        if (msg.includes("HTTP 401")) throw new Error(errors.join(" | "));
-        if (msg.includes("free-models-per-day")) {
-          quotaBlockedUntil = Date.now() + 15 * 60_000;
-          throw new Error("OpenRouter daily free quota used up — offline mode for 15 min");
-        }
+        if (/HTTP (401|403)/.test(msg)) { blockedUntil[p.name] = Date.now() + 60 * 60_000; break; }
+        if (msg.includes("free-models-per-day")) { blockedUntil[p.name] = Date.now() + 15 * 60_000; break; }
+        if (p.name === "gemini" && msg.includes("HTTP 429")) { blockedUntil[p.name] = Date.now() + 60_000; break; }
       }
     }
   }
-  throw new Error(errors.join(" | "));
+  throw new Error(errors.join(" | ") || "All AI providers are paused — offline mode");
 }
 
 // Shorthand for "answer must contain a JSON object".

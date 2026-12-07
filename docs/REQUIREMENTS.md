@@ -67,7 +67,8 @@ Next.js 16 application on Vercel
    ├── Frontend: React screens (landing, login, dashboard, tickets, changes, problems, help, reports)
    └── Backend: API route handlers (auth, tickets, triage, AI co-pilot, stats, insights, KB, reports)
          ├──▶ Neon Postgres (system of record), provisioned through the Vercel CLI
-         └──▶ OpenRouter (free LLMs) for Nzeru, with a deterministic rules fallback
+         ├──▶ Google Gemini (primary LLM for Nzeru)
+         └──▶ OpenRouter free LLMs (backup), then a deterministic rules fallback
 ```
 
 ### 2.2 User classes
@@ -83,14 +84,14 @@ Next.js 16 application on Vercel
 - Server: Vercel (Node.js runtime); database: Neon Postgres (serverless)
 
 ### 2.4 Design and implementation constraints
-- Must run on free or low-cost tiers (Vercel Hobby, Neon Free, OpenRouter free models)
+- Must run on free or low-cost tiers (Vercel Hobby, Neon Free, Gemini API, OpenRouter free models)
 - AI providers may be slow, rate-limited or unavailable; the system must degrade gracefully (§7)
 - Secrets must never be committed to source control
 - Built within a one-day hackathon window by a small team
 
 ### 2.5 Assumptions and dependencies
 - Users have internet access
-- OpenRouter free models remain available; daily free quota limits apply (≈50 requests/day without credits, ≈1,000/day once US$10 credit is added)
+- Google Gemini API (primary) remains available within its quota; OpenRouter free models (backup) have a daily free quota (≈50 requests/day without credits, ≈1,000/day once US$10 credit is added)
 - Neon and Vercel remain operational (managed SLAs)
 
 ---
@@ -272,6 +273,18 @@ Priority uses **MoSCoW** (Must / Should / Could). Status reflects the delivered 
 | Dashboards, insights, reports, CSV | — | ✅ | ✅ |
 | Reset demo data | — | — | ✅ |
 
+### 4.14 Enhancements beyond the challenge brief (EXT)
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| EXT-01 | **Smart auto-assignment:** new incidents and requests are routed to the least-loaded agent in the owning department (IT agents cover other departments), recorded in the audit log | Should | ✅ |
+| EXT-02 | **Duplicate detection / "Me too":** while typing, show open incidents from the last 3 days that share ≥ 2 meaningful words; the employee can join an existing incident instead of creating a duplicate | Should | ✅ |
+| EXT-03 | **Public service status page** (`/status`): per-service state (Operational / Degraded / Major outage) derived from open P1/P2 incidents, a 7-day incident sparkline, auto-refresh every 30 s; no ticket details exposed | Should | ✅ |
+| EXT-04 | **Self-writing knowledge base:** staff turn a resolved ticket into a published help article written by Nzeru (title, keywords, numbered steps) | Should | ✅ |
+| EXT-05 | **Decluttered dashboard:** operations view split into Overview / Performance / Queue (or Approvals) tabs, with 4 headline KPIs per view | Should | ✅ |
+| EXT-06 | **Dual AI providers:** Gemini primary, OpenRouter backup, rules last, with per-provider circuit breakers | Should | ✅ |
+| EXT-07 | **Voice dictation, ⌘K palette, live notifications, CSV/PDF reports** (see UX-03, SRM-07, COM-03, RPT-04/05) | Could | ✅ |
+
 ---
 
 ## 5. Non-functional requirements
@@ -291,8 +304,8 @@ Priority uses **MoSCoW** (Must / Should / Could). Status reflects the delivered 
 | NFR-11 | Accessibility | Semantic HTML, keyboard navigation (command palette, forms), aria-labels on icon buttons, sufficient contrast on a dark theme | Implemented |
 | NFR-12 | Maintainability | Single TypeScript codebase, typed end to end, lint-clean, plainly commented for beginners | `tsc` and `eslint` pass |
 | NFR-13 | Scalability | Stateless serverless functions; database scales independently | Vercel Functions + Neon autoscaling |
-| NFR-14 | Portability | Configuration via environment variables only | `DATABASE_URL`, `OPENROUTER_API_KEY`, `AUTH_SECRET`, `OPENROUTER_MODEL` |
-| NFR-15 | Cost | Runs on free tiers | Vercel Hobby, Neon Free, OpenRouter free models |
+| NFR-14 | Portability | Configuration via environment variables only | `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `AUTH_SECRET` |
+| NFR-15 | Cost | Runs on free or low-cost tiers | Vercel Hobby, Neon Free, Gemini Flash-Lite, OpenRouter free models |
 
 ---
 
@@ -349,6 +362,7 @@ Priority uses **MoSCoW** (Must / Should / Could). Status reflects the delivered 
 | Problems and pattern detection | `/app/problems` | Agent, Manager |
 | Help centre (Ask Nzeru, KB) | `/app/help` | All |
 | SLA report | `/app/reports` | Agent, Manager |
+| Public service status | `/status` | Public |
 
 ### 7.2 Application programming interface (REST/JSON)
 | Method | Endpoint | Purpose | Access |
@@ -372,21 +386,25 @@ Priority uses **MoSCoW** (Must / Should / Could). Status reflects the delivered 
 | GET | `/api/notifications` | Recent relevant activity | Signed in |
 | GET | `/api/reports/export` | CSV download | Agent, Manager |
 | GET | `/api/ai/status` | AI health (cached 10 min) | Signed in |
+| POST | `/api/tickets/:id/affected` | "Me too" on an existing incident | Signed in |
+| POST | `/api/tickets/:id/kb` | Nzeru writes and publishes a help article from a resolved ticket | Agent, Manager |
+| GET | `/api/service-status` | Public per-service health | Public |
 | POST | `/api/reset` | Re-seed demo data | Manager |
 
 ### 7.3 Software interfaces
 | System | Purpose | Integration |
 |---|---|---|
 | **Neon Postgres** | System of record | `@neondatabase/serverless` over HTTPS; connection string `DATABASE_URL` injected by the Vercel ↔ Neon integration (created with `vercel integration add neon`) |
-| **OpenRouter** | LLM gateway | `POST https://openrouter.ai/api/v1/chat/completions`, bearer `OPENROUTER_API_KEY`, free models, `reasoning.effort = low` |
+| **Google Gemini** | Primary LLM | OpenAI-compatible endpoint `POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, bearer `GEMINI_API_KEY`, models `gemini-3.5-flash-lite` → `gemini-3.5-flash`, `reasoning_effort = low` |
+| **OpenRouter** | Backup LLM gateway | `POST https://openrouter.ai/api/v1/chat/completions`, bearer `OPENROUTER_API_KEY`, free models, `reasoning.effort = low` |
 | **Vercel** | Hosting, CDN, environment secrets, background work (`after`) | Vercel CLI `vercel deploy --prod` |
 | **Browser Speech API** | Voice dictation | `SpeechRecognition` / `webkitSpeechRecognition` |
 
 ### 7.4 AI behaviour specification
-1. **Model chain:** `OPENROUTER_MODEL` (optional) → `nvidia/nemotron-3.5-lightning:free` → `openrouter/free` → `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` → `google/gemma-4-31b-it:free` → `nvidia/nemotron-3-ultra-550b-a55b:free` → `nvidia/nemotron-3.5-super-vl:free` → models discovered live from the OpenRouter catalogue.
+1. **Provider and model chain:** **Gemini** (`GEMINI_MODEL` if set → `gemini-3.5-flash-lite` → `gemini-3.5-flash`), then **OpenRouter** (`OPENROUTER_MODEL` if set → `nvidia/nemotron-3.5-lightning:free` → `openrouter/free` → `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` → `google/gemma-4-31b-it:free` → models discovered live), then the **rules engine**.
 2. **Sequential calls** (one at a time, to conserve the free quota) within a time budget: triage 20 s, co-pilot 30 s, chat 30 s, background briefing 100 s.
 3. **Validation:** responses must contain JSON of the requested shape; enums are checked; anything else triggers the fallback.
-4. **Circuit breaker:** on HTTP 401 (bad key) stop immediately; on a "free-models-per-day" 429, stop calling AI for 15 minutes.
+4. **Circuit breaker (per provider):** HTTP 401/403 (bad key) → skip that provider for 1 hour; OpenRouter "free-models-per-day" 429 → skip for 15 minutes; Gemini 429 → skip for 1 minute. The next provider is tried automatically.
 5. **Rules fallback:** keyword-to-category mapping; urgency words set priority (e.g. *outage, customers, billing* → P1; *urgent, locked, can't work* → P2); KB best match for chat; statistics-based insights and prediction.
 6. **Grounding:** the self-help chat is instructed to answer only from the KB; the co-pilot is given similar resolved tickets and KB content.
 7. **Transparency:** every AI result shows the model used, or "offline mode".
@@ -464,7 +482,7 @@ Agent raises RFC (type, risk, plan, back-out, schedule) ─▶ Submitted ─▶ 
 **Provisioning steps (as executed):**
 1. `vercel link`: created project `thandiza`
 2. `vercel integration add neon`: created the Neon Postgres database and injected `DATABASE_URL` into all environments
-3. `vercel env add OPENROUTER_API_KEY` and `vercel env add AUTH_SECRET` for production, preview and development
+3. `vercel env add GEMINI_API_KEY`, `vercel env add OPENROUTER_API_KEY` and `vercel env add AUTH_SECRET` for production, preview and development
 4. `vercel env pull .env.local`
 5. `vercel deploy --prod`
 6. Code pushed to `github.com/WazDevZm/infratel` (`master`)
@@ -473,7 +491,7 @@ Agent raises RFC (type, risk, plan, back-out, schedule) ─▶ Submitted ─▶ 
 
 ## 11. Verification and test results
 
-An automated end-to-end suite (32 checks) exercises the live API exactly as the screens do. It was run against local development and against **production on Vercel with the Neon database**. All 32 checks passed in both.
+An automated end-to-end suite (32 core checks, extended to 34) exercises the live API exactly as the screens do. It was run against local development and against **production on Vercel with the Neon database**. All 32 checks passed in both.
 
 | # | Check | Result |
 |---|---|---|
@@ -504,7 +522,7 @@ An automated end-to-end suite (32 checks) exercises the live API exactly as the 
 | 31 | CSV export | PASS |
 | 32 | Unauthenticated access rejected | PASS |
 
-In local runs with AI available, live answers came from `nvidia/nemotron-3.5-lightning`, `nemotron-3-nano-omni`, `nemotron-3-ultra` and `nemotron-3.5-super-vl` (free tier) in roughly 5–20 s. Static checks: TypeScript (`tsc --noEmit`) and ESLint pass with zero errors; `next build` succeeds.
+With Gemini as the primary provider, live AI answers came from `gemini-3.5-flash-lite` / `gemini-3.5-flash` in roughly 2–9 s (triage ≈ 4 s, co-pilot ≈ 5 s, briefing ≈ 3 s). The suite was extended to 34 checks covering the features beyond the brief (§4.14). Static checks: TypeScript (`tsc --noEmit`) and ESLint pass with zero errors; `next build` succeeds.
 
 ---
 

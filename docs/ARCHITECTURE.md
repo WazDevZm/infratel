@@ -25,7 +25,7 @@ Think of Thandiza as a restaurant:
 | **Dining room and menu**: what guests see and touch | **The screens** (landing page, dashboard, ticket forms) | The *frontend*: pages that run in your web browser |
 | **Waiters**: take orders to the kitchen and bring food back | **The API** | The *backend*: small programs on Vercel's servers that receive requests from the screens |
 | **The kitchen's recipe book and pantry**: where everything is kept | **The database** | **Neon Postgres**, an online database that stores every user, ticket, comment and log entry |
-| **A consulting head chef** who gives expert advice | **Nzeru, the AI** | Free AI models reached through **OpenRouter** |
+| **A consulting head chef** who gives expert advice | **Nzeru, the AI** | **Google Gemini** (main) with free **OpenRouter** models as backup |
 | **The building and its utilities** | **Hosting** | **Vercel** runs the website and backend 24/7 on the internet |
 | **The doorman checking reservations** | **Login and security** | Passwords, signed session cookies and role checks |
 
@@ -56,11 +56,11 @@ Think of Thandiza as a restaurant:
                    │                               │
                    ▼                               ▼
    ┌───────────────────────────┐   ┌─────────────────────────────┐
-   │ 3. DATABASE: NEON         │   │ 4. AI: NZERU via OPENROUTER │
-   │    Postgres (online)      │   │    Free AI models, with a   │
-   │    users, tickets,        │   │    built-in "offline brain" │
-   │    comments, audit log,   │   │    (rules) if the AI is     │
-   │    knowledge base         │   │    busy or unavailable      │
+   │ 3. DATABASE: NEON         │   │ 4. AI: NZERU                │
+   │    Postgres (online)      │   │    Gemini first, OpenRouter │
+   │    users, tickets,        │   │    as backup, plus a built- │
+   │    comments, audit log,   │   │    in "offline brain"       │
+   │    knowledge base         │   │    (rules) as a last resort │
    └───────────────────────────┘   └─────────────────────────────┘
 ```
 
@@ -171,13 +171,13 @@ The first time the app starts on an empty database, it **creates the tables and 
 ## 7. How the AI (Nzeru) works, and what happens when it can't
 
 1. When Nzeru is needed, the backend writes a **careful set of instructions** (a *prompt*). For example: "You are the triage agent of an IT service desk at a Zambian telecom infrastructure company. Here are the allowed categories and priorities. Reply only in this exact format."
-2. The prompt goes to **OpenRouter**, a service that gives access to many AI models. Thandiza uses **free models** such as NVIDIA Nemotron and Google Gemma.
-3. Free models can be slow or busy, so Thandiza tries a **list of models one after another** until one gives a usable answer, within a time limit.
+2. The prompt goes first to **Google Gemini** (Gemini 3.5 Flash-Lite), which usually answers in 2–5 seconds.
+3. If Gemini is busy or unavailable, Nzeru automatically asks **OpenRouter**, a service that gives access to many **free models** such as NVIDIA Nemotron and Google Gemma, trying them one after another until one gives a usable answer, within a time limit.
 4. The answer is **checked**: the category must be on the allowed list and the priority must be P1–P4. Anything odd is replaced with a safe value.
 5. **If the AI is unavailable** (no internet, too busy, or the free daily allowance is used up), Nzeru switches to its **offline brain**: simple keyword rules ("VPN" → Network & VPN; "outage", "customers" → P1) and the best-matching guide. **The app never stops working.** The sidebar shows "Nzeru AI · Online" or "Offline mode (rules)", and every AI answer is labelled with which model (or "offline mode") produced it.
 6. Management briefings take longer to write, so they are produced **in the background** and saved in the database. Managers see the latest briefing instantly, and a fresh one appears a few seconds later.
 
-> **Important for demo day:** OpenRouter's free models have a **daily request limit** per account. Adding a small amount of credit (US$10) to the OpenRouter account raises the free allowance to about 1,000 requests a day. Without it, Nzeru may switch to offline mode after heavy testing.
+> **Good to know:** each AI provider has usage limits. Gemini's free tier allows a set number of requests per minute and per day. OpenRouter's free models have a small daily limit, which a US$10 credit raises to about 1,000 requests a day. Because Nzeru uses two providers plus the offline brain, a demo keeps working even if one provider hits its limit.
 
 ---
 
@@ -203,9 +203,9 @@ The first time the app starts on an empty database, it **creates the tables and 
         └──── vercel deploy --prod ──▶  Vercel builds the app and
                                          publishes https://thandiza.vercel.app
                                                 │
-                                                ├── reads secrets: DATABASE_URL, OPENROUTER_API_KEY, AUTH_SECRET
+                                                ├── reads secrets: DATABASE_URL, GEMINI_API_KEY, OPENROUTER_API_KEY, AUTH_SECRET
                                                 ├── talks to ─▶ Neon Postgres
-                                                └── talks to ─▶ OpenRouter AI
+                                                └── talks to ─▶ Gemini / OpenRouter AI
 ```
 
 1. The code is stored on **GitHub**.
@@ -233,6 +233,11 @@ There is **one app** that rearranges itself for the screen size:
 | **Voice dictation** | Speak your problem instead of typing it (Chrome, Edge, Safari) |
 | **CSV export and print** | Take the SLA report into Excel or save it as a PDF |
 | **Reset demo** | The manager can restore the original demo data before a presentation |
+| **Smart auto-assignment** | New tickets go straight to the least-busy agent in the right department |
+| **"Me too" duplicate detection** | While you type, Nzeru shows matching open incidents so you can join one instead of filing a duplicate |
+| **Public status page** (`/status`) | Anyone can see whether VPN, email, servers and other services are working, before raising a ticket |
+| **Self-writing help centre** | After a fix, one click asks Nzeru to write a help article so the next person can solve it alone |
+| **Tabbed dashboard** | Overview, Performance and Queue/Approvals tabs keep each screen calm and focused |
 
 ---
 
@@ -254,7 +259,8 @@ There is **one app** that rearranges itself for the screen size:
 | **Database** | Where all information is stored permanently |
 | **Neon** | The online Postgres database service Thandiza uses |
 | **Vercel** | The hosting service that runs Thandiza on the internet |
-| **OpenRouter** | A gateway to many AI models; Thandiza uses its free models |
+| **Gemini** | Google's AI models; Nzeru's main brain |
+| **OpenRouter** | A gateway to many AI models; Thandiza uses its free models as a backup |
 | **Prompt** | The instructions sent to the AI |
 | **Hash** | A one-way scramble used to store passwords safely |
 | **Cookie** | A small token your browser keeps to prove you're logged in |

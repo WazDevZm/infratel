@@ -12,6 +12,7 @@ const LINKS = [
   { href: "#nzeru", label: "Nzeru AI" },
   { href: "#how", label: "How it works" },
   { href: "#hackathon", label: "Hackathon" },
+  { href: "/status", label: "Status" },
 ];
 
 export function FloatingNav() {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { LayoutDashboard, Inbox, PlusCircle, GitPullRequestArrow, Radar, LifeBuoy, LogOut, FileBarChart, Search } from "lucide-react";
+import { LayoutDashboard, Inbox, PlusCircle, GitPullRequestArrow, Radar, LifeBuoy, LogOut, FileBarChart, Search, Activity } from "lucide-react";
 import { Logo, NzeruMark } from "@/components/Logo";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -20,6 +20,7 @@ const NAV = [
   { href: "/app/problems", label: "Problems", icon: Radar, roles: ["agent", "manager"] },
   { href: "/app/help", label: "Help centre", icon: LifeBuoy, roles: ["employee", "agent", "manager"] },
   { href: "/app/reports", label: "Reports", icon: FileBarChart, roles: ["agent", "manager"] },
+  { href: "/status", label: "Service status", icon: Activity, roles: ["employee", "agent", "manager"] },
 ];
 
 type AiStatus = { ok: boolean; model?: string; error?: string };

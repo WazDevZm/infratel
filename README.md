@@ -21,13 +21,14 @@ Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile.
 | Self-help | Knowledge base and "Ask Nzeru" chat; tickets avoided are counted |
 | Reporting | Executive dashboard, SLA report by priority and department, CSV export, print to PDF |
 | Mobile | Responsive design, bottom tab bar, installable PWA, voice dictation |
-| Productivity | ⌘K command palette, notifications bell, live-refreshing dashboard |
+| Productivity | ⌘K command palette, notifications bell, live-refreshing tabbed dashboard |
+| Beyond the brief | Smart auto-assignment, "Me too" duplicate detection, public status page (`/status`), AI-written help articles from resolved tickets |
 
 ## Tech stack
 
 - **Next.js 16** (App Router): one project for both the screens and the API
 - **Neon Postgres**, created and connected through the **Vercel CLI** (`vercel integration add neon`)
-- **OpenRouter** free models for AI, with automatic fallback to a rules engine
+- **Google Gemini** for AI (primary), **OpenRouter** free models as backup, rules engine as last resort
 - **Tailwind CSS 4**, Recharts, lucide icons
 - Hosted on **Vercel**
 
@@ -36,7 +37,7 @@ Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile.
 ```bash
 npm install
 vercel link                     # link to the Vercel project
-vercel env pull .env.local      # downloads DATABASE_URL, OPENROUTER_API_KEY, AUTH_SECRET
+vercel env pull .env.local      # downloads DATABASE_URL, GEMINI_API_KEY, OPENROUTER_API_KEY, AUTH_SECRET
 npm run dev                     # http://localhost:3000
 ```
 
@@ -54,7 +55,9 @@ vercel deploy --prod
 | Name | Purpose |
 |------|---------|
 | `DATABASE_URL` | Neon Postgres connection (set by the Neon integration) |
-| `OPENROUTER_API_KEY` | AI calls through OpenRouter |
+| `GEMINI_API_KEY` | Nzeru's primary AI (Google Gemini) |
+| `GEMINI_MODEL` | *(optional)* Gemini model to try first |
+| `OPENROUTER_API_KEY` | Backup AI through OpenRouter free models |
 | `OPENROUTER_MODEL` | *(optional)* preferred model id to try first |
 | `AUTH_SECRET` | Signs login session cookies |
 

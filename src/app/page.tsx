@@ -288,6 +288,22 @@ export default function Landing() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-7 text-xs font-medium uppercase tracking-wider text-copper">Beyond the brief</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    "Smart auto-assignment by workload",
+                    "Duplicate detection · “Me too”",
+                    "Public service status page",
+                    "AI writes help articles from fixes",
+                    "Change risk AI review",
+                    "Voice dictation",
+                    "⌘K command palette",
+                    "Live notifications",
+                    "CSV & PDF SLA reports",
+                  ].map((t) => (
+                    <span key={t} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">{t}</span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

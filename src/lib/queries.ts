@@ -74,7 +74,7 @@ export function listTickets(filters: { type?: string; status?: string; requester
 
 export type KbArticle = { id: number; title: string; category: string; body: string; keywords: string; views: number; deflections: number };
 
-const STOP = new Set(["the", "and", "for", "with", "not", "but", "are", "was", "has", "have", "this", "that", "from", "since", "all", "can", "cannot", "when", "my", "our", "please", "need", "keeps"]);
+const STOP = new Set(["the", "and", "for", "with", "not", "but", "are", "was", "has", "have", "this", "that", "from", "since", "all", "can", "cannot", "when", "my", "our", "please", "need", "keeps", "after", "update", "updated", "error", "issue", "problem", "working", "broken", "help", "today", "morning", "again", "very"]);
 
 // Very simple search: score each article by how many whole words overlap.
 export async function searchKb(text: string, limit = 3): Promise<KbArticle[]> {
@@ -90,4 +90,25 @@ export async function searchKb(text: string, limit = 3): Promise<KbArticle[]> {
     .sort((x, y) => y.score - x.score)
     .slice(0, limit)
     .map((x) => x.a);
+}
+
+// Duplicate detection: open incidents from the last 3 days that share at
+// least two meaningful words with what the user is typing.
+export async function findSimilarOpen(text: string, limit = 3) {
+  const words = new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)));
+  if (words.size < 2) return [];
+  const open = await q<{ id: number; ref: string; title: string; status: string; category: string; created_at: number }>(
+    `SELECT id, ref, title, status, category, created_at FROM tickets
+     WHERE type = 'incident' AND status NOT IN ('resolved','closed') AND created_at > $1`,
+    [Date.now() - 3 * 24 * 3600_000],
+  );
+  return open
+    .map((t) => {
+      const hay = new Set(t.title.toLowerCase().split(/[^a-z0-9]+/));
+      return { t, score: [...words].filter((w) => hay.has(w)).length };
+    })
+    .filter((x) => x.score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((x) => x.t);
 }

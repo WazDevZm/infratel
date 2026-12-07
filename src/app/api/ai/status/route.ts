@@ -12,8 +12,8 @@ export async function GET(req: Request) {
   await connection();
   const user = await requireUser(req);
   if (user instanceof Response) return user;
-  if (!hasAiKey()) return Response.json({ ok: false, mode: "rules", error: "OPENROUTER_API_KEY not set", checkedAt: Date.now() });
-  if (aiQuotaBlocked()) return Response.json({ ok: false, mode: "rules", error: "Daily free AI quota used up", checkedAt: Date.now() });
+  if (!hasAiKey()) return Response.json({ ok: false, mode: "rules", error: "No AI key set", checkedAt: Date.now() });
+  if (aiQuotaBlocked()) return Response.json({ ok: false, mode: "rules", error: "AI quota used up — offline mode", checkedAt: Date.now() });
   if (last && Date.now() - last.checkedAt < 10 * 60_000) return Response.json(last);
   try {
     const { model } = await chat([{ role: "user", content: "Reply with exactly: Nzeru online" }], 20, 30_000);

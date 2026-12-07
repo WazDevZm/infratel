@@ -1,7 +1,7 @@
 // POST /api/triage — Nzeru reads what the user is typing and suggests
 // type, category, priority, plus matching self-help articles.
 import { aiTriage } from "@/lib/ai";
-import { searchKb } from "@/lib/queries";
+import { findSimilarOpen, searchKb } from "@/lib/queries";
 import { q, requireUser } from "@/lib/db";
 
 export async function POST(req: Request) {
@@ -10,8 +10,8 @@ export async function POST(req: Request) {
   const { title = "", description = "" } = await req.json();
   if (title.trim().length < 4) return Response.json({ error: "Title too short" }, { status: 400 });
   const triage = await aiTriage(title, description);
-  const articles = await searchKb(`${title} ${description}`);
-  return Response.json({ triage, articles });
+  const [articles, similar] = await Promise.all([searchKb(`${title} ${description}`), findSimilarOpen(`${title} ${description}`)]);
+  return Response.json({ triage, articles, similar });
 }
 
 // PUT /api/triage — user said "this article solved it" (a deflected ticket).

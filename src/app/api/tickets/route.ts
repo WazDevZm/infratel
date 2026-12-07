@@ -67,10 +67,30 @@ export async function POST(req: Request) {
   await logEvent(id, user.id, type === "change" ? "Raised change request" : "Created ticket", now);
   if (aiSource) await logEvent(id, null, `Nzeru triaged as ${category} · ${priority} (${aiSource})`, now + 1);
 
+  // Smart routing: give incidents and requests to the least-busy agent in
+  // the department that owns the category (IT agents cover the rest).
+  if (type === "incident" || type === "request") {
+    const agent = await pickAgent(departmentFor(category));
+    if (agent) {
+      await q("UPDATE tickets SET assignee_id = $1, status = 'assigned' WHERE id = $2", [agent.id, id]);
+      await logEvent(id, null, `Auto-assigned to ${agent.name} (lowest workload in ${agent.department})`, now + 2);
+    }
+  }
+
   // Problems can be raised from a group of incidents.
   if (type === "problem" && Array.isArray(body.linkIds)) {
     for (const inc of body.linkIds) await q("UPDATE tickets SET problem_id = $1 WHERE id = $2", [id, Number(inc)]);
     await logEvent(id, user.id, `Linked ${body.linkIds.length} incidents`, now + 2);
   }
   return Response.json({ id, ref: refFor(type, id) }, { status: 201 });
+}
+
+async function pickAgent(department: string) {
+  const agents = await q<{ id: number; name: string; department: string; open: number }>(
+    `SELECT u.id, u.name, u.department,
+            (SELECT COUNT(*)::int FROM tickets t WHERE t.assignee_id = u.id
+               AND t.status NOT IN ('resolved','closed','completed','rejected')) AS open
+     FROM users u WHERE u.role = 'agent' ORDER BY open, u.id`,
+  );
+  return agents.find((a) => a.department === department) ?? agents.find((a) => a.department === "IT") ?? agents[0];
 }
