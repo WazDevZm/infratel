@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Thandiza: the AI service desk
 
-## Getting Started
+**INFRATEL × UNZA iHub Hackathon 2026 · Challenge 4 · Information Technology Service Management**
 
-First, run the development server:
+Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile. **Nzeru** (*"wisdom"*), its AI agent, triages every ticket, helps agents diagnose and reply, spots recurring problems, assesses change risk and writes management briefings.
+
+- **Live app:** https://thandiza.vercel.app
+- **Demo logins:** see [`docs/AUTH.md`](docs/AUTH.md). All passwords are `Thandiza@2026`.
+- **How it works (non-technical guide):** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Requirements specification (PDF):** [`docs/Thandiza-Requirements.pdf`](docs/Thandiza-Requirements.pdf)
+
+## Features
+
+| ITSM area | What Thandiza does |
+|-----------|--------------------|
+| Service requests | Log, categorise, prioritise and route requests to IT, HR, Finance, Facilities and Customer Service |
+| Incidents | Role-based queue, live SLA timers, escalation, internal notes, resolution, CSAT rating, full audit trail |
+| Changes | Request → CAB review → manager approval/rejection → implement → close, with risk and back-out plans |
+| Problems | Link repeat incidents, record root cause and workaround |
+| AI (Nzeru) | Auto-triage while you type · agent co-pilot (diagnosis + reply draft) · root-cause analysis · change risk assessment · pattern detection · executive briefing and prediction · self-help chat |
+| Self-help | Knowledge base and "Ask Nzeru" chat; tickets avoided are counted |
+| Reporting | Executive dashboard, SLA report by priority and department, CSV export, print to PDF |
+| Mobile | Responsive design, bottom tab bar, installable PWA, voice dictation |
+| Productivity | ⌘K command palette, notifications bell, live-refreshing dashboard |
+
+## Tech stack
+
+- **Next.js 16** (App Router): one project for both the screens and the API
+- **Neon Postgres**, created and connected through the **Vercel CLI** (`vercel integration add neon`)
+- **OpenRouter** free models for AI, with automatic fallback to a rules engine
+- **Tailwind CSS 4**, Recharts, lucide icons
+- Hosted on **Vercel**
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+vercel link                     # link to the Vercel project
+vercel env pull .env.local      # downloads DATABASE_URL, OPENROUTER_API_KEY, AUTH_SECRET
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The first request creates the tables and loads realistic demo data automatically.
+To start over, sign in as Grace Zulu (Head of IT) and press **Reset demo** on the dashboard.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+vercel deploy --prod
+```
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+| Name | Purpose |
+|------|---------|
+| `DATABASE_URL` | Neon Postgres connection (set by the Neon integration) |
+| `OPENROUTER_API_KEY` | AI calls through OpenRouter |
+| `OPENROUTER_MODEL` | *(optional)* preferred model id to try first |
+| `AUTH_SECRET` | Signs login session cookies |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/
+    page.tsx              landing page
+    login/                sign-in
+    app/                  the service desk (dashboard, tickets, changes, problems, help, reports)
+    api/                  backend endpoints (tickets, triage, AI co-pilot, stats, insights, auth…)
+  components/             UI building blocks (shell, charts, command palette, logo…)
+  lib/
+    db.ts                 Neon connection + schema
+    seed.ts               demo data
+    ai.ts                 Nzeru: OpenRouter calls + offline rules
+    auth.ts               password hashing + signed sessions
+    stats.ts              SLA and dashboard maths
+docs/                     requirements, architecture guide, auth credentials
+```
