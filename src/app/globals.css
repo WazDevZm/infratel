@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `light:` variant, e.g. light:text-sky-700 */
+@custom-variant light (&:where([data-theme=light], [data-theme=light] *));
+
 /*
   Thandiza brand palette
   ink     – deep night background
@@ -8,35 +11,84 @@
   mint    – healthy / within SLA
   rose    – breached / critical
 */
+/*
+  Light / dark themes. Every colour the UI uses points at a variable below,
+  so switching <html data-theme="light"> re-colours the whole app.
+  "white" means "the foreground colour" (white on dark, ink on light);
+  "snow" is real white, for text sitting on violet/copper buttons.
+*/
 @theme inline {
-  --color-ink-950: #07080f;
-  --color-ink-900: #0b0c16;
-  --color-ink-800: #12142a;
-  --color-ink-700: #1b1e3a;
-  --color-ink-600: #2a2e52;
+  --color-white: var(--th-fg);
+  --color-snow: #ffffff;
+  --color-ink-950: var(--th-ink-950);
+  --color-ink-900: var(--th-ink-900);
+  --color-ink-800: var(--th-ink-800);
+  --color-ink-700: var(--th-ink-700);
+  --color-ink-600: var(--th-ink-600);
   --color-violet-brand: #7c5cff;
-  --color-violet-soft: #a594ff;
-  --color-copper: #ff8a3d;
+  --color-violet-soft: var(--th-violet-soft);
+  --color-copper: var(--th-copper);
   --color-copper-soft: #ffb37d;
-  --color-mint: #34d399;
-  --color-rose-brand: #fb7185;
+  --color-mint: var(--th-mint);
+  --color-rose-brand: var(--th-rose);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 :root {
   color-scheme: dark;
+  --th-fg: #ffffff;
+  --th-text: #e7e8f2;
+  --th-ink-950: #07080f;
+  --th-ink-900: #0b0c16;
+  --th-ink-800: #12142a;
+  --th-ink-700: #1b1e3a;
+  --th-ink-600: #2a2e52;
+  --th-violet-soft: #a594ff;
+  --th-copper: #ff8a3d;
+  --th-mint: #34d399;
+  --th-rose: #fb7185;
+  --th-line: rgba(255, 255, 255, 0.07);
+  --th-glass: rgba(18, 20, 42, 0.6);
+  --th-card-a: rgba(27, 30, 58, 0.55);
+  --th-card-b: rgba(18, 20, 42, 0.55);
+  --th-input: rgba(7, 8, 15, 0.6);
+  --th-grid: rgba(255, 255, 255, 0.04);
+  --th-gradient-start: #ffffff;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --th-fg: #14162b;
+  --th-text: #2a2d48;
+  --th-ink-950: #f5f5fa;
+  --th-ink-900: #ffffff;
+  --th-ink-800: #eceef6;
+  --th-ink-700: #e2e4f0;
+  --th-ink-600: #d2d5e6;
+  --th-violet-soft: #5b3fe0;
+  --th-copper: #d9620f;
+  --th-mint: #059669;
+  --th-rose: #e11d48;
+  --th-line: rgba(20, 22, 43, 0.09);
+  --th-glass: rgba(255, 255, 255, 0.72);
+  --th-card-a: rgba(255, 255, 255, 0.95);
+  --th-card-b: rgba(250, 250, 255, 0.95);
+  --th-input: #ffffff;
+  --th-grid: rgba(20, 22, 43, 0.05);
+  --th-gradient-start: #14162b;
 }
 
 body {
   background: var(--color-ink-950);
-  color: #e7e8f2;
+  color: var(--th-text);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 @layer components {
 .text-gradient {
-  background: linear-gradient(100deg, #ffffff 10%, #a594ff 50%, #ff8a3d 95%);
+  background: linear-gradient(100deg, var(--th-gradient-start) 10%, #8b6cff 50%, #ff8a3d 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -44,22 +96,22 @@ body {
 
 .bg-grid {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(var(--th-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--th-grid) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
 }
 
 .glass {
-  background: rgba(18, 20, 42, 0.6);
+  background: var(--th-glass);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--th-line);
 }
 
 .card {
-  background: linear-gradient(180deg, rgba(27, 30, 58, 0.55), rgba(18, 20, 42, 0.55));
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, var(--th-card-a), var(--th-card-b));
+  border: 1px solid var(--th-line);
   border-radius: 1rem;
 }
 
@@ -74,8 +126,9 @@ body {
 
 .input {
   width: 100%;
-  background: rgba(7, 8, 15, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--th-input);
+  color: var(--th-fg);
+  border: 1px solid var(--th-line);
   border-radius: 0.75rem;
   padding: 0.65rem 0.9rem;
   font-size: 0.9rem;
@@ -99,7 +152,7 @@ body {
   to { background-position: 200% 0; }
 }
 .shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(165,148,255,0.18), rgba(255,255,255,0.04));
+  background: linear-gradient(90deg, var(--th-grid), rgba(165,148,255,0.18), var(--th-grid));
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }
@@ -109,3 +162,7 @@ body {
   100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
 }
 .pulse-dot { animation: pulse-dot 1.6s ease-out infinite; }
+
+/* Light theme: soften shadows on cards so they read as paper, not glow. */
+:root[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 8px 24px -12px rgba(20, 22, 43, 0.12); }
+:root[data-theme="light"] .glow { box-shadow: 0 30px 80px -30px rgba(124, 92, 255, 0.35); }

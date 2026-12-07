@@ -283,6 +283,7 @@ Priority uses **MoSCoW** (Must / Should / Could). Status reflects the delivered 
 | EXT-04 | **Self-writing knowledge base:** staff turn a resolved ticket into a published help article written by Nzeru (title, keywords, numbered steps) | Should | ✅ |
 | EXT-05 | **Decluttered dashboard:** operations view split into Overview / Performance / Queue (or Approvals) tabs, with 4 headline KPIs per view | Should | ✅ |
 | EXT-06 | **Dual AI providers:** Gemini primary, OpenRouter backup, rules last, with per-provider circuit breakers | Should | ✅ |
+| EXT-08 | **Light and dark mode:** a sun/moon switch on every page (landing, login, app, status), remembered per browser and applied before first paint (no flash); charts re-colour with the theme | Should | ✅ |
 | EXT-07 | **Voice dictation, ⌘K palette, live notifications, CSV/PDF reports** (see UX-03, SRM-07, COM-03, RPT-04/05) | Could | ✅ |
 
 ---

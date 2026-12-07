@@ -48,7 +48,7 @@ export function NotificationBell() {
     <div className="relative" ref={box}>
       <button onClick={toggle} className="relative grid h-9 w-9 place-items-center rounded-xl text-white/60 hover:bg-white/5 hover:text-white" aria-label="Notifications">
         <Bell size={18} />
-        {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-copper px-1 text-[9px] font-bold text-ink-950">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-copper px-1 text-[9px] font-bold text-[#07080f]">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
         <div className="glass absolute right-0 top-11 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-2xl shadow-2xl">

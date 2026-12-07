@@ -36,7 +36,7 @@ function EmployeeHome({ user }: { user: SessionUser }) {
       <Greeting user={user} sub="What can we help you with today?" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/app/help" className="card group flex items-center gap-4 p-5 transition hover:border-violet-brand/40">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-brand to-copper"><LifeBuoy className="text-white" size={22} /></span>
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-brand to-copper"><LifeBuoy className="text-snow" size={22} /></span>
           <div className="flex-1">
             <div className="font-medium text-white">Ask Nzeru</div>
             <div className="text-xs text-white/50">Get an instant fix from our AI assistant</div>

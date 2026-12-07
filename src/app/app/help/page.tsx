@@ -69,7 +69,7 @@ export default function Help() {
           </div>
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
             {msgs.map((m, i) => m.role === "user" ? (
-              <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-violet-brand px-4 py-2.5 text-sm text-white">{m.content}</div>
+              <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-violet-brand px-4 py-2.5 text-sm text-snow">{m.content}</div>
             ) : (
               <div key={i} className="flex gap-2.5">
                 <NzeruMark size={26} />

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { ArrowLeft, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { fmtDate } from "@/lib/client";
 
 type Service = { name: string; state: "operational" | "degraded" | "outage"; openIncidents: number; days: number[] };
@@ -39,7 +40,10 @@ export default function StatusPage() {
       <div className="relative mx-auto max-w-3xl">
         <div className="flex items-center justify-between">
           <Link href="/"><Logo size={28} /></Link>
-          <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"><ArrowLeft size={14} /> Service desk</Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"><ArrowLeft size={14} /> Service desk</Link>
+          </div>
         </div>
 
         <div className={clsx("card mt-10 flex items-center gap-4 p-6", data?.overall === "outage" && "border-rose-brand/40", data?.overall === "degraded" && "border-copper/40")}>

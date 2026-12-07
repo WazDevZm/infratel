@@ -42,7 +42,7 @@ export default function Landing() {
           </p>
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/login" className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-white">
+            <Link href="/login" className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-snow">
               Launch the live demo <ArrowRight size={16} />
             </Link>
             <a href="#how" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-sm text-white/80 hover:bg-white/10">
@@ -207,7 +207,7 @@ export default function Landing() {
 
           <div className="card animate-float space-y-3 p-5">
             <div className="text-xs uppercase tracking-wider text-white/35">Ask Nzeru</div>
-            <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-violet-brand px-4 py-2.5 text-sm text-white">
+            <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-violet-brand px-4 py-2.5 text-sm text-snow">
               My VPN keeps dropping when I work from home 😩
             </div>
             <div className="flex gap-2">
@@ -243,7 +243,7 @@ export default function Landing() {
               ["Learn", "Recurring incidents become problems with root causes. Dashboards track SLA."],
             ].map(([t, d], i) => (
               <div key={t} className="relative card p-5">
-                <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-brand to-copper text-sm font-semibold text-white">{i + 1}</div>
+                <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-brand to-copper text-sm font-semibold text-snow">{i + 1}</div>
                 <div className="mt-4 font-medium text-white">{t}</div>
                 <p className="mt-1.5 text-sm leading-relaxed text-white/50">{d}</p>
               </div>
@@ -300,6 +300,9 @@ export default function Landing() {
                     "⌘K command palette",
                     "Live notifications",
                     "CSV & PDF SLA reports",
+                    "Light & dark mode",
+                    "Tabbed, clutter-free dashboard",
+                    "Gemini + OpenRouter AI with offline fallback",
                   ].map((t) => (
                     <span key={t} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">{t}</span>
                   ))}

@@ -9,6 +9,7 @@ import { LayoutDashboard, Inbox, PlusCircle, GitPullRequestArrow, Radar, LifeBuo
 import { Logo, NzeruMark } from "@/components/Logo";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar } from "@/components/ui";
 import { api, signOut, useUser } from "@/lib/client";
 
@@ -115,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1">
             <span className={clsx("mr-1 h-2 w-2 rounded-full", ai?.ok ? "pulse-dot bg-mint" : "bg-copper")} title="Nzeru status" />
             <button onClick={() => setPalette(true)} className="grid h-9 w-9 place-items-center rounded-xl text-white/60" aria-label="Search"><Search size={18} /></button>
+            <ThemeToggle />
             <NotificationBell />
             <button onClick={async () => { await signOut(); router.push("/login"); }} title="Switch user">
               <Avatar name={user.name} size={30} />
@@ -125,6 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop top-right tools */}
         <div className="pointer-events-none sticky top-0 z-30 hidden justify-end px-8 pt-4 lg:flex">
           <div className="glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1">
+            <ThemeToggle />
             <NotificationBell />
           </div>
         </div>

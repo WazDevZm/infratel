@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
   { href: "#product", label: "Product" },
@@ -44,10 +45,11 @@ export function FloatingNav() {
           ))}
         </div>
         <div className="flex items-center gap-1.5">
+          <ThemeToggle className="rounded-full" />
           <Link href="/login" className="hidden rounded-full px-3 py-1.5 text-sm text-white/70 hover:text-white sm:block">
             Sign in
           </Link>
-          <Link href="/login" className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-white">
+          <Link href="/login" className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-snow">
             Try the demo <ArrowRight size={14} />
           </Link>
           <button className="grid h-9 w-9 place-items-center rounded-full text-white/70 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">

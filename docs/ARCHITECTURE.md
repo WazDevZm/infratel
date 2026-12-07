@@ -238,6 +238,7 @@ There is **one app** that rearranges itself for the screen size:
 | **Public status page** (`/status`) | Anyone can see whether VPN, email, servers and other services are working, before raising a ticket |
 | **Self-writing help centre** | After a fix, one click asks Nzeru to write a help article so the next person can solve it alone |
 | **Tabbed dashboard** | Overview, Performance and Queue/Approvals tabs keep each screen calm and focused |
+| **Light & dark mode** | Tap the sun/moon button to switch themes. Your choice is remembered on that device |
 
 ---
 

@@ -22,7 +22,7 @@ Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile.
 | Reporting | Executive dashboard, SLA report by priority and department, CSV export, print to PDF |
 | Mobile | Responsive design, bottom tab bar, installable PWA, voice dictation |
 | Productivity | ⌘K command palette, notifications bell, live-refreshing tabbed dashboard |
-| Beyond the brief | Smart auto-assignment, "Me too" duplicate detection, public status page (`/status`), AI-written help articles from resolved tickets |
+| Beyond the brief | Smart auto-assignment, "Me too" duplicate detection, public status page (`/status`), AI-written help articles from resolved tickets, light & dark mode |
 
 ## Tech stack
 

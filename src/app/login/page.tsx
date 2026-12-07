@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Crown, Eye, EyeOff, Headset, Loader2, Lock, Mail, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button } from "@/components/ui";
 import { api, setSessionUser, type SessionUser } from "@/lib/client";
 import { DEMO_USERS } from "@/lib/constants";
@@ -48,6 +49,7 @@ export default function Login() {
       <div className="bg-grid pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute left-1/2 top-0 h-96 w-[700px] -translate-x-1/2 rounded-full bg-violet-brand/20 blur-[120px]" />
 
+      <ThemeToggle className="absolute right-4 top-4" />
       <div className="relative grid w-full max-w-4xl gap-6 md:grid-cols-[1fr_1.1fr]">
         <div className="card p-7">
           <Link href="/" className="block w-fit"><Logo size={32} /></Link>

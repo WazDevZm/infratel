@@ -36,20 +36,20 @@ export function PriorityBadge({ p }: { p: string }) {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  new: "bg-sky-400/15 text-sky-300",
+  new: "bg-sky-400/15 text-sky-300 light:text-sky-700",
   assigned: "bg-violet-brand/20 text-violet-soft",
-  in_progress: "bg-amber-400/15 text-amber-300",
+  in_progress: "bg-amber-400/15 text-amber-300 light:text-amber-700",
   pending: "bg-white/10 text-white/70",
   resolved: "bg-mint/15 text-mint",
   closed: "bg-white/5 text-white/45",
-  submitted: "bg-sky-400/15 text-sky-300",
-  in_review: "bg-amber-400/15 text-amber-300",
+  submitted: "bg-sky-400/15 text-sky-300 light:text-sky-700",
+  in_review: "bg-amber-400/15 text-amber-300 light:text-amber-700",
   approved: "bg-mint/15 text-mint",
   rejected: "bg-rose-brand/15 text-rose-brand",
   implementing: "bg-violet-brand/20 text-violet-soft",
   completed: "bg-mint/15 text-mint",
-  open: "bg-sky-400/15 text-sky-300",
-  investigating: "bg-amber-400/15 text-amber-300",
+  open: "bg-sky-400/15 text-sky-300 light:text-sky-700",
+  investigating: "bg-amber-400/15 text-amber-300 light:text-amber-700",
   known_error: "bg-copper/15 text-copper",
 };
 
@@ -87,7 +87,7 @@ export function Avatar({ name, size = 28 }: { name?: string | null; size?: numbe
   const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return (
     <span
-      className="inline-grid shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white"
+      className="inline-grid shrink-0 place-items-center rounded-full text-[10px] font-semibold text-snow"
       style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${hue} 60% 45%), hsl(${(hue + 40) % 360} 60% 35%))` }}
     >
       {initials}
@@ -121,7 +121,7 @@ export function Button({
       {...props}
       className={clsx(
         "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "btn-primary text-white hover:brightness-110",
+        variant === "primary" && "btn-primary text-snow hover:brightness-110",
         variant === "ghost" && "border border-white/10 bg-white/5 text-white/80 hover:bg-white/10",
         variant === "danger" && "border border-rose-brand/30 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20",
         variant === "good" && "border border-mint/30 bg-mint/10 text-mint hover:bg-mint/20",
