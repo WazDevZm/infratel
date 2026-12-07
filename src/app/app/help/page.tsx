@@ -34,7 +34,12 @@ export default function Help() {
   const { data: articles } = useApi<KbArticle[]>("/api/kb");
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [msgs]);
+  // Keep the newest message in view. (Braces matter: scrollIntoView() can
+  // return a Promise in newer browsers, and React would treat a returned
+  // value as a cleanup function and crash.)
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [msgs]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
