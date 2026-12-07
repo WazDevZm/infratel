@@ -26,7 +26,7 @@ function Rich({ text }: { text: string }) {
 
 export default function Help() {
   const [msgs, setMsgs] = useState<Msg[]>([
-    { role: "assistant", content: "Muli bwanji! I'm Nzeru, the Thandiza assistant. Tell me what's wrong and I'll try to fix it with you before we raise a ticket." },
+    { role: "assistant", content: "Hi! I'm Nzeru, the Thandiza assistant. Tell me what's wrong and I'll try to fix it with you before we raise a ticket." },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
