@@ -28,42 +28,47 @@ export function FloatingNav() {
 
   return (
     <div className="fixed inset-x-0 top-3 z-50 flex justify-center px-4 sm:top-5">
+      {/* On scroll the bar only tightens a little, so labels always fit on one line. */}
       <nav
         className={clsx(
-          "glass flex w-full items-center justify-between rounded-full transition-all duration-300",
-          scrolled ? "max-w-3xl py-2 pl-4 pr-2 shadow-2xl shadow-black/40" : "max-w-5xl py-2.5 pl-5 pr-2.5",
+          "glass flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-full transition-all duration-300",
+          scrolled ? "max-w-[56rem] py-1.5 pl-4 pr-1.5 shadow-2xl shadow-black/30" : "max-w-5xl py-2.5 pl-5 pr-2.5",
         )}
       >
-        <Link href="/" aria-label="Thandiza home">
+        <Link href="/" aria-label="Thandiza home" className="shrink-0">
           <Logo size={28} />
         </Link>
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-0.5 lg:flex">
           {LINKS.map((l) => (
             <a key={l.href} href={l.href} className="rounded-full px-3 py-1.5 text-sm text-white/65 transition hover:bg-white/5 hover:text-white">
               {l.label}
             </a>
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
-          <ThemeToggle className="rounded-full" />
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle className="hidden rounded-full sm:grid" />
           <Link href="/login" className="hidden rounded-full px-3 py-1.5 text-sm text-white/70 hover:text-white sm:block">
             Sign in
           </Link>
           <Link href="/login" className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-snow">
-            Try the demo <ArrowRight size={14} />
+            Try the demo <ArrowRight size={14} className="hidden sm:block" />
           </Link>
-          <button className="grid h-9 w-9 place-items-center rounded-full text-white/70 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+          <button className="grid h-9 w-9 place-items-center rounded-full text-white/70 lg:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </nav>
       {open && (
-        <div className="glass absolute top-16 w-[calc(100%-2rem)] max-w-sm rounded-2xl p-2 md:hidden">
+        <div className="glass absolute right-4 top-16 w-[min(20rem,calc(100%-2rem))] rounded-2xl bg-ink-900/95 p-2 shadow-2xl shadow-black/40 sm:top-[4.5rem] lg:hidden">
           {LINKS.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 text-sm text-white/80 hover:bg-white/5">
               {l.label}
             </a>
           ))}
+          <div className="mt-1 flex items-center justify-between border-t border-white/5 px-4 pt-2 sm:hidden">
+            <Link href="/login" onClick={() => setOpen(false)} className="py-2 text-sm text-white/80">Sign in</Link>
+            <ThemeToggle className="rounded-full" />
+          </div>
         </div>
       )}
     </div>
