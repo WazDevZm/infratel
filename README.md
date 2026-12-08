@@ -7,6 +7,7 @@ Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile.
 - **Live app:** https://thandiza.vercel.app
 - **Demo logins:** see [`docs/AUTH.md`](docs/AUTH.md). All passwords are `Thandiza@2026`.
 - **How it works (non-technical guide):** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Technical architecture (engineers):** [`docs/TECHNICAL-ARCHITECTURE.md`](docs/TECHNICAL-ARCHITECTURE.md) · [PDF](docs/Thandiza-Technical-Architecture.pdf)
 - **Requirements specification (PDF):** [`docs/Thandiza-Requirements.pdf`](docs/Thandiza-Requirements.pdf)
 
 ## Features
