@@ -21,7 +21,7 @@ export default function TicketPage() {
   const { id } = useParams<{ id: string }>();
   const user = useUser();
   const now = useNow();
-  const { data, loading, error, reload } = useApi<Detail>(`/api/tickets/${id}`);
+  const { data, loading, error, reload, mutate } = useApi<Detail>(`/api/tickets/${id}`);
   const { data: users } = useApi<SessionUser[]>("/api/users");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(""); // reply box text (the co-pilot can fill it)
@@ -36,8 +36,9 @@ export default function TicketPage() {
   async function update(patch: Record<string, unknown>) {
     setSaving(true);
     try {
-      await api(`/api/tickets/${id}`, { method: "PATCH", json: patch });
-      reload();
+      const r = await api<{ ticket: TicketRow }>(`/api/tickets/${id}`, { method: "PATCH", json: patch });
+      mutate((d) => ({ ...d, ticket: r.ticket })); // show the change now…
+      reload(); // …then refresh comments and the audit trail
     } catch (e) {
       alert((e as Error).message);
     } finally {
@@ -108,7 +109,7 @@ export default function TicketPage() {
           </Card>
 
           {t.type === "change" && <ChangePlan t={t} />}
-          {t.type === "problem" && <ProblemPanel t={t} linked={linked} staff={staff} onSave={update} />}
+          {t.type === "problem" && <ProblemPanel key={`${t.root_cause}|${t.workaround}`} t={t} linked={linked} staff={staff} onSave={update} />}
 
           {/* Conversation */}
           <Card>
@@ -154,7 +155,7 @@ export default function TicketPage() {
 
         {/* Side panel */}
         <div className="space-y-4">
-          {staff && <CoPilot ticketId={t.id} type={t.type} onUseReply={setDraft} />}
+          {staff && <CoPilot ticketId={t.id} type={t.type} onUseReply={setDraft} onUseAnalysis={(rootCause, workaround) => update({ rootCause, workaround })} />}
 
           <Card className="space-y-3 text-sm">
             <Row label="Requester"><span className="flex items-center gap-2"><Avatar name={t.requester_name} size={20} />{t.requester_name ?? "Nzeru"}</span></Row>
@@ -247,7 +248,13 @@ const COPILOT_LABEL = {
   change: ["Assess change risk", "Recommendation"],
 } as const;
 
-function CoPilot({ ticketId, type, onUseReply }: { ticketId: number; type: string; onUseReply: (reply: string) => void }) {
+function CoPilot({ ticketId, type, onUseReply, onUseAnalysis }: {
+  ticketId: number;
+  type: string;
+  onUseReply: (reply: string) => void;
+  onUseAnalysis: (rootCause: string, workaround: string) => Promise<void>;
+}) {
+  const [saved, setSaved] = useState<"no" | "saving" | "yes">("no");
   const [res, setRes] = useState<Assist | null>(null);
   const [busy, setBusy] = useState(false);
   const [label, heading] = COPILOT_LABEL[type as keyof typeof COPILOT_LABEL] ?? COPILOT_LABEL.incident;
@@ -305,7 +312,22 @@ function CoPilot({ ticketId, type, onUseReply }: { ticketId: number; type: strin
                 </button>
               </div>
             )}
-            <button onClick={run} disabled={busy} className="text-xs text-white/40 hover:text-white">{busy ? "Thinking…" : "↻ Ask again"}</button>
+            {res.mode === "rca" && (
+              <Button
+                variant="good"
+                className="w-full text-xs"
+                disabled={saved !== "no"}
+                onClick={async () => {
+                  setSaved("saving");
+                  await onUseAnalysis(res.diagnosis, res.workaround ?? "");
+                  setSaved("yes");
+                }}
+              >
+                {saved === "saving" ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                {saved === "yes" ? "Saved to the problem record" : saved === "saving" ? "Saving…" : "Save as root cause & workaround"}
+              </Button>
+            )}
+            <button onClick={() => { setSaved("no"); run(); }} disabled={busy} className="text-xs text-white/40 hover:text-white">{busy ? "Thinking…" : "↻ Ask again"}</button>
           </div>
         )}
       </div>

@@ -18,7 +18,23 @@ export const sql = neon(process.env.DATABASE_URL);
 // Run a query with $1, $2… placeholders and get the rows back.
 export async function q<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   await ready();
-  return (await sql.query(text, params)) as T[];
+  return (await withRetry(() => sql.query(text, params))) as T[];
+}
+
+// A shaky connection (e.g. café or venue Wi-Fi) can drop one request to the
+// database. Retry connection failures twice before giving up. Errors from
+// the query itself (bad SQL, constraint) are not retried.
+async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await run();
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? e);
+      const network = /fetch failed|Error connecting|ECONNRESET|ETIMEDOUT|UND_ERR/i.test(msg);
+      if (!network || i >= attempts) throw e;
+      await new Promise((r) => setTimeout(r, 400 * i));
+    }
+  }
 }
 
 export async function q1<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T | undefined> {

@@ -61,8 +61,9 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   return data as T;
 }
 
-// Simple data-loading hook: const { data, loading, reload } = useApi("/api/x")
-// Keeps showing the previous data while a refresh is loading.
+// Simple data-loading hook: const { data, loading, reload, mutate } = useApi("/api/x")
+// Keeps showing the previous data while a refresh is loading. `mutate`
+// updates what is shown right away (e.g. with a save's response).
 export function useApi<T>(path: string | null) {
   const [tick, setTick] = useState(0);
   const key = path ? `${path}#${tick}` : null;
@@ -77,7 +78,13 @@ export function useApi<T>(path: string | null) {
       alive = false;
     };
   }, [path, key]);
-  return { data: res.data, error: res.error, loading: res.key !== key, reload: () => setTick((t) => t + 1) };
+  return {
+    data: res.data,
+    error: res.error,
+    loading: res.key !== key,
+    reload: () => setTick((t) => t + 1),
+    mutate: (fn: (d: T) => T) => setRes((r) => (r.data ? { ...r, data: fn(r.data) } : r)),
+  };
 }
 
 // A clock that ticks every 30s so SLA countdowns stay live.
