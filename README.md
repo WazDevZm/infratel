@@ -8,6 +8,7 @@ Thandiza (*"help"* in Nyanja) is an AI-first IT service desk for web and mobile.
 - **Demo logins:** see [`docs/AUTH.md`](docs/AUTH.md). All passwords are `Thandiza@2026`.
 - **How it works (non-technical guide):** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **Technical architecture (engineers):** [`docs/TECHNICAL-ARCHITECTURE.md`](docs/TECHNICAL-ARCHITECTURE.md) · [PDF](docs/Thandiza-Technical-Architecture.pdf)
+- **Roles & workflows, end to end:** [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [PDF](docs/Thandiza-Roles-and-Workflows.pdf)
 - **Requirements specification (PDF):** [`docs/Thandiza-Requirements.pdf`](docs/Thandiza-Requirements.pdf)
 
 ## Features
